@@ -6,7 +6,10 @@ import {
   Trash2,
   SlidersHorizontal,
   ArrowLeft,
-  BookOpen,
+  FileText,
+  CheckSquare,
+  Square,
+  ListChecks,
 } from 'lucide-react';
 import {
   deriveLoginKeys,
@@ -15,6 +18,8 @@ import {
   unwrapThreadKey,
 } from '../lib/crypto';
 import { apiGetSalt, apiLogin, resolveServerBase } from '../lib/api';
+import FeatherLogo from './FeatherLogo';
+import DuskBackdrop from './DuskBackdrop';
 
 function formatRelativeDate(ts) {
   const diffMin = Math.floor((Date.now() - ts) / 60000);
@@ -110,6 +115,7 @@ export default function NotesDecoy({
   const [mobileView, setMobileView] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [unlocking, setUnlocking] = useState(false);
+  const [checklistView, setChecklistView] = useState(true);
 
   const sortedNotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -148,6 +154,18 @@ export default function NotesDecoy({
     onSaveNotes(remaining);
     setSelectedId(remaining[0]?.id || null);
     setMobileView('list');
+  }
+
+  function toggleChecklistLine(lineIndex) {
+    if (!activeNote) return;
+    const lines = activeNote.body.split('\n');
+    const line = lines[lineIndex];
+    if (line.startsWith('- [ ] ')) {
+      lines[lineIndex] = `- [x] ${line.slice(6)}`;
+    } else if (line.startsWith('- [x] ')) {
+      lines[lineIndex] = `- [ ] ${line.slice(6)}`;
+    }
+    updateNote(activeNote.id, { body: lines.join('\n') });
   }
 
   /**
@@ -193,38 +211,74 @@ export default function NotesDecoy({
     }
   }
 
+  const hasChecklistLines = Boolean(
+    activeNote?.body && activeNote.body.split('\n').some((l) => /^- \[[ x]\] /.test(l))
+  );
   const wordCount = activeNote?.body
     ? activeNote.body.trim().split(/\s+/).filter(Boolean).length
     : 0;
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Left Sidebar Rail: Notebook Index */}
-      <aside
+      {/* Desktop Far-Left Notebook Navigation Rail (strictly decoy-only at rest) */}
+      <aside className="hidden h-full w-52 shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 lg:flex">
+        <div className="space-y-5">
+          <div className="flex items-center gap-2.5 px-2 pt-1">
+            <FeatherLogo className="h-8 w-8 shrink-0" />
+            <span className="text-base font-semibold tracking-tight">WhisperNote</span>
+          </div>
+
+          <nav aria-label="Notebook sections" className="space-y-1">
+            <div className="flex h-11 items-center gap-2.5 rounded-xl bg-[var(--accent-tint)] px-3 text-sm font-semibold text-[var(--text-primary)]">
+              <FileText className="h-4 w-4 text-[var(--accent-glow)]" strokeWidth={1.75} />
+              <span>Notes</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenPreferences}
+              aria-label="Notebook preferences"
+              className="flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            >
+              <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
+              <span>Preferences</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2.5">
+          <div className="text-xs font-semibold text-[var(--text-primary)]">Personal Pad</div>
+          <div className="mt-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
+            {notes.length} {notes.length === 1 ? 'note' : 'notes'} saved
+          </div>
+        </div>
+      </aside>
+
+      {/* Note List Column */}
+      <section
         className={`${
           mobileView === 'editor' ? 'hidden md:flex' : 'flex'
-        } h-full w-full shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-canvas)] md:w-[300px] lg:w-[320px]`}
+        } relative h-full w-full shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] md:w-[300px] lg:w-[320px]`}
       >
         <header className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3.5">
           <div className="flex items-center gap-2.5">
-            <BookOpen className="h-5 w-5 text-[var(--accent-pine)]" strokeWidth={1.75} />
-            <h1 className="text-base font-semibold tracking-tight">Notes</h1>
+            <FeatherLogo className="h-7 w-7 shrink-0 lg:hidden" />
+            <h1 className="text-lg font-semibold tracking-tight">Notes</h1>
           </div>
           <button
             type="button"
-            onClick={createNote}
-            aria-label="New note"
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[var(--accent-pine)] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-pine-hover)]"
+            onClick={onOpenPreferences}
+            aria-label="Open preferences"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] lg:hidden"
           >
-            <Plus className="h-4 w-4" strokeWidth={2} />
-            <span>New</span>
+            <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </header>
 
-        <form onSubmit={handleSearchSubmit} className="border-b border-[var(--border-hairline)] p-3">
+        <form onSubmit={handleSearchSubmit} className="p-3 pb-2">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
               strokeWidth={1.75}
             />
             <input
@@ -242,7 +296,7 @@ export default function NotesDecoy({
               aria-label="Search notes"
               autoComplete="off"
               spellCheck={false}
-              className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-pine)] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] pl-10 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-pine)] focus:outline-none"
             />
             <button type="submit" aria-hidden="true" tabIndex={-1} className="sr-only">
               Search
@@ -250,9 +304,9 @@ export default function NotesDecoy({
           </div>
         </form>
 
-        <nav aria-label="Saved notes" className="flex-1 space-y-1 overflow-y-auto p-2">
+        <nav aria-label="Saved notes" className="flex-1 space-y-1.5 overflow-y-auto px-3 pb-24 pt-1">
           {sortedNotes.length === 0 ? (
-            <div className="px-3 py-8 text-center">
+            <div className="px-3 py-10 text-center">
               <p className="text-sm font-medium text-[var(--text-secondary)]">No matching notes</p>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Try another search term or create a new note.
@@ -261,7 +315,7 @@ export default function NotesDecoy({
           ) : (
             sortedNotes.map((note) => {
               const isSelected = activeNote?.id === note.id;
-              const preview = note.body.replace(/\s+/g, ' ').trim() || 'Empty note';
+              const preview = note.body.replace(/- \[[ x]\] /g, '').replace(/\s+/g, ' ').trim() || 'Empty note';
               return (
                 <button
                   key={note.id}
@@ -270,10 +324,10 @@ export default function NotesDecoy({
                     setSelectedId(note.id);
                     setMobileView('editor');
                   }}
-                  className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
+                  className={`w-full rounded-xl border px-3.5 py-3 text-left transition-colors ${
                     isSelected
-                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/60'
+                      ? 'border-[var(--accent-pine)]/60 bg-[var(--accent-tint)] text-[var(--text-primary)]'
+                      : 'border-transparent bg-[var(--bg-elevated)]/70 text-[var(--text-primary)] hover:border-[var(--border-hairline)] hover:bg-[var(--bg-elevated)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -282,13 +336,13 @@ export default function NotesDecoy({
                     </span>
                     {note.pinned && (
                       <Pin
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--accent-pine)]"
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--accent-glow)]"
                         strokeWidth={1.75}
                       />
                     )}
                   </div>
                   <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{preview}</p>
-                  <p className="mt-1 text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+                  <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
                     {formatRelativeDate(note.updatedAt)}
                   </p>
                 </button>
@@ -297,37 +351,34 @@ export default function NotesDecoy({
           )}
         </nav>
 
-        <footer className="flex items-center justify-between border-t border-[var(--border-hairline)] px-3 py-2">
-          <span className="text-xs font-medium tabular-nums text-[var(--text-muted)]">
-            {notes.length} {notes.length === 1 ? 'note' : 'notes'}
-          </span>
-          <button
-            type="button"
-            onClick={onOpenPreferences}
-            aria-label="Notebook preferences"
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-          >
-            <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
-            <span>Preferences</span>
-          </button>
-        </footer>
-      </aside>
+        {/* Floating Circular Violet New Note FAB */}
+        <button
+          type="button"
+          onClick={createNote}
+          aria-label="New note"
+          className="absolute bottom-5 right-5 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-pine)] text-white transition-colors hover:bg-[var(--accent-pine-hover)]"
+        >
+          <Plus className="h-5 w-5" strokeWidth={2.25} />
+        </button>
+      </section>
 
       {/* Main Editor Pane */}
       <main
         className={`${
           mobileView === 'list' ? 'hidden md:flex' : 'flex'
-        } h-full flex-1 flex-col bg-[var(--bg-surface)]`}
+        } relative h-full flex-1 flex-col bg-[var(--bg-canvas)]`}
       >
+        <DuskBackdrop />
+
         {activeNote ? (
-          <>
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3 md:px-6">
+          <div className="relative z-10 flex h-full flex-col">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-4 py-3 md:px-6">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setMobileView('list')}
                   aria-label="Back to notes"
-                  className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] md:hidden"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] md:hidden"
                 >
                   <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
                 </button>
@@ -337,26 +388,42 @@ export default function NotesDecoy({
                 </span>
               </div>
 
-              <div className="flex items-center">
+              <div className="flex items-center gap-1">
+                {hasChecklistLines && (
+                  <button
+                    type="button"
+                    onClick={() => setChecklistView((v) => !v)}
+                    aria-label={checklistView ? 'Edit raw text' : 'Show checklist view'}
+                    title={checklistView ? 'Edit text' : 'Checklist view'}
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+                      checklistView
+                        ? 'bg-[var(--accent-tint)] text-[var(--accent-glow)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
+                    }`}
+                  >
+                    <ListChecks className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => updateNote(activeNote.id, { pinned: !activeNote.pinned })}
                   aria-label={activeNote.pinned ? 'Unpin note' : 'Pin note'}
-                  className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
                     activeNote.pinned
-                      ? 'bg-[var(--accent-tint)] text-[var(--accent-pine)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                      ? 'bg-[var(--accent-tint)] text-[var(--accent-glow)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
                   }`}
                 >
                   <Pin className="h-4 w-4" strokeWidth={1.75} />
                 </button>
 
-                <div className="ml-4 border-l border-[var(--border-hairline)] pl-4">
+                <div className="ml-3 border-l border-[var(--border-hairline)] pl-3">
                   <button
                     type="button"
                     onClick={() => deleteNote(activeNote.id)}
                     aria-label="Delete note"
-                    className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-canvas)] hover:text-[var(--state-danger)]"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--state-danger)]"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -372,25 +439,73 @@ export default function NotesDecoy({
                   onChange={(e) => updateNote(activeNote.id, { title: e.target.value })}
                   placeholder="Note title"
                   aria-label="Note title"
-                  className="w-full bg-transparent text-xl font-semibold tracking-tight text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  className="w-full bg-transparent text-2xl font-semibold tracking-tight text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                 />
-                <textarea
-                  value={activeNote.body}
-                  onChange={(e) => updateNote(activeNote.id, { body: e.target.value })}
-                  placeholder="Write a quick note, checklist, or reminder..."
-                  aria-label="Note content"
-                  className="mt-4 w-full flex-1 resize-none bg-transparent text-[15px] leading-[1.65] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-                />
+
+                {hasChecklistLines && checklistView ? (
+                  <div className="mt-5 space-y-2.5">
+                    {activeNote.body.split('\n').map((line, idx) => {
+                      const isUnchecked = line.startsWith('- [ ] ');
+                      const isChecked = line.startsWith('- [x] ');
+                      if (!isUnchecked && !isChecked) {
+                        return (
+                          <p key={idx} className="text-[15px] leading-relaxed text-[var(--text-primary)]">
+                            {line}
+                          </p>
+                        );
+                      }
+                      const label = line.slice(6);
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => toggleChecklistLine(idx)}
+                          className="flex min-h-[36px] w-full items-center gap-3 rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--bg-elevated)]/60"
+                        >
+                          {isChecked ? (
+                            <CheckSquare className="h-5 w-5 shrink-0 text-[var(--accent-pine)]" strokeWidth={2} />
+                          ) : (
+                            <Square className="h-5 w-5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
+                          )}
+                          <span
+                            className={`text-[15px] ${
+                              isChecked
+                                ? 'text-[var(--text-muted)] line-through'
+                                : 'text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setChecklistView(false)}
+                      className="mt-4 inline-flex h-9 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      Edit items
+                    </button>
+                  </div>
+                ) : (
+                  <textarea
+                    value={activeNote.body}
+                    onChange={(e) => updateNote(activeNote.id, { body: e.target.value })}
+                    placeholder="Write a quick note, checklist (- [ ] item), or reminder..."
+                    aria-label="Note content"
+                    className="mt-4 w-full flex-1 resize-none bg-transparent text-[15px] leading-[1.7] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                )}
               </div>
             </div>
-          </>
+          </div>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center p-6 text-center">
             <p className="text-sm font-medium text-[var(--text-secondary)]">No note selected</p>
             <button
               type="button"
               onClick={createNote}
-              className="mt-3 h-11 rounded-lg bg-[var(--accent-pine)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-pine-hover)]"
+              className="mt-3 h-11 rounded-full bg-[var(--accent-pine)] px-6 text-sm font-semibold text-white hover:bg-[var(--accent-pine-hover)]"
             >
               Create your first note
             </button>

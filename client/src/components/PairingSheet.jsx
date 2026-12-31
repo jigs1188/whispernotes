@@ -30,7 +30,7 @@ export default function PairingSheet({
   const [displayName, setDisplayName] = useState('');
   const [setupKey, setSetupKey] = useState('');
   const [serverUrl, setServerUrl] = useState(
-    () => syncPrefs?.serverUrl || getBakedServerUrl()
+    () => syncPrefs?.serverUrl || (isCapacitorNative() ? getBakedServerUrl() : '')
   );
   const [autoLockMinutes, setAutoLockMinutes] = useState(syncPrefs?.autoLockMinutes ?? 5);
   const [systemStatus, setSystemStatus] = useState({
@@ -45,7 +45,8 @@ export default function PairingSheet({
     if (!isOpen) return;
     setError('');
     setUsername(syncPrefs?.username || '');
-    const initialServer = syncPrefs?.serverUrl || getBakedServerUrl();
+    const initialServer =
+      syncPrefs?.serverUrl || (isCapacitorNative() ? getBakedServerUrl() : '');
     setServerUrl(initialServer);
     setAutoLockMinutes(syncPrefs?.autoLockMinutes ?? 5);
   }, [isOpen, syncPrefs]);
@@ -63,7 +64,6 @@ export default function PairingSheet({
   if (!isOpen) return null;
 
   const isNativeShell = isCapacitorNative();
-
   const effectiveServer = resolveServerBase(serverUrl);
   const apkDownloadHref = `${effectiveServer}/api/app/download`;
 
@@ -166,6 +166,7 @@ export default function PairingSheet({
     onSavePrefs(null);
     setUsername('');
     setPasskey('');
+    setServerUrl(isCapacitorNative() ? getBakedServerUrl() : '');
     setError('');
   }
 
@@ -178,7 +179,7 @@ export default function PairingSheet({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/25"
+        className="absolute inset-0 bg-black/55"
         onMouseDown={onClose}
       />
       <div className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
@@ -188,7 +189,7 @@ export default function PairingSheet({
             type="button"
             onClick={onClose}
             aria-label="Close preferences"
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
@@ -203,25 +204,25 @@ export default function PairingSheet({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => onToggleTheme('light')}
-                className={`h-11 rounded-lg border text-sm font-medium transition-colors ${
-                  theme === 'light'
-                    ? 'border-[var(--accent-pine)] bg-[var(--accent-tint)] text-[var(--accent-pine)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                onClick={() => onToggleTheme('twilight')}
+                className={`h-11 rounded-full border text-sm font-medium transition-colors ${
+                  theme !== 'light'
+                    ? 'border-[var(--accent-pine)] bg-[var(--accent-tint)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Daylight Stone
+                Twilight Plum
               </button>
               <button
                 type="button"
-                onClick={() => onToggleTheme('dusk')}
-                className={`h-11 rounded-lg border text-sm font-medium transition-colors ${
-                  theme === 'dusk'
+                onClick={() => onToggleTheme('light')}
+                className={`h-11 rounded-full border text-sm font-medium transition-colors ${
+                  theme === 'light'
                     ? 'border-[var(--accent-pine)] bg-[var(--accent-tint)] text-[var(--accent-pine)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Dusk Slate
+                Daylight Stone
               </button>
             </div>
           </section>
@@ -242,7 +243,7 @@ export default function PairingSheet({
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-[var(--state-danger)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs font-medium text-[var(--state-danger)]"
+                className="rounded-xl border border-[var(--state-danger)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs font-medium text-[var(--state-danger)]"
               >
                 {error}
               </div>
@@ -250,19 +251,19 @@ export default function PairingSheet({
 
             {syncPrefs?.username ? (
               <form onSubmit={handleSaveLinkedPrefs} className="space-y-4">
-                <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 space-y-1">
                   <div className="text-xs text-[var(--text-secondary)]">Sync Status</div>
                   <div className="font-mono text-sm font-semibold">Active · @{syncPrefs.username}</div>
                 </div>
 
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium text-[var(--text-secondary)]">
-                    Auto-lock after inactivity
+                    Session timeout
                   </span>
                   <select
                     value={autoLockMinutes}
                     onChange={(e) => setAutoLockMinutes(Number(e.target.value))}
-                    className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                   >
                     <option value={2}>2 minutes</option>
                     <option value={5}>5 minutes</option>
@@ -279,7 +280,7 @@ export default function PairingSheet({
                     placeholder="https://your-sync-host.example.com"
                     value={serverUrl}
                     onChange={(e) => setServerUrl(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                   />
                 </label>
 
@@ -287,14 +288,14 @@ export default function PairingSheet({
                   <button
                     type="button"
                     onClick={handleUnlink}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-3.5 text-xs font-medium text-[var(--state-danger)] transition-colors hover:bg-[var(--bg-canvas)]"
+                    className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--border-hairline)] px-4 text-xs font-medium text-[var(--state-danger)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <Unlink className="h-4 w-4" strokeWidth={1.75} />
                     <span>Unlink Device</span>
                   </button>
                   <button
                     type="submit"
-                    className="h-11 rounded-lg bg-[var(--accent-pine)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)]"
+                    className="h-11 rounded-full bg-[var(--accent-pine)] px-6 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)]"
                   >
                     Save
                   </button>
@@ -303,7 +304,7 @@ export default function PairingSheet({
             ) : mode === 'owner_setup' ? (
               <form onSubmit={handleOwnerSetup} className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[var(--accent-pine)]">
+                  <span className="text-xs font-semibold text-[var(--accent-glow)]">
                     One-Time Developer Initialization
                   </span>
                   <button
@@ -328,7 +329,7 @@ export default function PairingSheet({
                     placeholder="WN-DEV-..."
                     value={setupKey}
                     onChange={(e) => setSetupKey(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                   />
                 </label>
 
@@ -342,7 +343,7 @@ export default function PairingSheet({
                     placeholder="e.g. jigs"
                     value={username}
                     onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                    className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                   />
                 </label>
 
@@ -356,7 +357,7 @@ export default function PairingSheet({
                     placeholder="e.g. Jignesh"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                   />
                 </label>
 
@@ -371,7 +372,7 @@ export default function PairingSheet({
                       placeholder="Master unlock phrase"
                       value={passkey}
                       onChange={(e) => setPasskey(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] pl-3 pr-11 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] pl-3 pr-11 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -387,7 +388,7 @@ export default function PairingSheet({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="h-11 w-full rounded-lg bg-[var(--accent-pine)] text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)] disabled:opacity-60"
+                  className="h-11 w-full rounded-full bg-[var(--accent-pine)] text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)] disabled:opacity-60"
                 >
                   {busy ? 'Initializing owner...' : 'Claim Developer Account'}
                 </button>
@@ -404,7 +405,7 @@ export default function PairingSheet({
                     placeholder="Enter username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                    className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                   />
                 </label>
 
@@ -416,10 +417,10 @@ export default function PairingSheet({
                     <input
                       type={showPasskey ? 'text' : 'password'}
                       required
-                      placeholder="Enter your secret passkey"
+                      placeholder="Enter your passkey"
                       value={passkey}
                       onChange={(e) => setPasskey(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] pl-3 pr-11 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] pl-3 pr-11 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -443,7 +444,7 @@ export default function PairingSheet({
                       placeholder="https://your-sync-host.example.com"
                       value={serverUrl}
                       onChange={(e) => setServerUrl(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                     />
                   </label>
                 )}
@@ -451,7 +452,7 @@ export default function PairingSheet({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="h-11 w-full rounded-lg bg-[var(--accent-pine)] text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)] disabled:opacity-60"
+                  className="h-11 w-full rounded-full bg-[var(--accent-pine)] text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)] disabled:opacity-60"
                 >
                   {busy ? 'Verifying...' : 'Connect & Open'}
                 </button>
@@ -464,7 +465,7 @@ export default function PairingSheet({
                         setMode('owner_setup');
                         setError('');
                       }}
-                      className="text-xs font-medium text-[var(--accent-pine)] hover:underline"
+                      className="text-xs font-medium text-[var(--accent-glow)] hover:underline"
                     >
                       First-time server setup? Initialize Owner
                     </button>
@@ -478,7 +479,7 @@ export default function PairingSheet({
             <>
               <hr className="border-[var(--border-hairline)]" />
 
-              {/* Mobile App (PWA & Android APK Download) */}
+              {/* Mobile App */}
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold">Mobile App</h3>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -490,7 +491,7 @@ export default function PairingSheet({
                     <a
                       href={apkDownloadHref}
                       download="Notes.apk"
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--accent-pine)] bg-[var(--accent-tint)] px-4 text-sm font-semibold text-[var(--accent-pine)] transition-colors hover:opacity-90"
+                      className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[var(--accent-pine)] bg-[var(--accent-tint)] px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:opacity-90"
                     >
                       <Download className="h-4 w-4" strokeWidth={1.75} />
                       <span>
@@ -504,13 +505,13 @@ export default function PairingSheet({
                     <button
                       type="button"
                       onClick={onTriggerPwaInstall}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                      className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                     >
                       <Smartphone className="h-4 w-4" strokeWidth={1.75} />
                       <span>Install Mobile Web App</span>
                     </button>
                   ) : (
-                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
                       <span className="font-semibold text-[var(--text-primary)]">
                         iPhone & Android Quick Install:
                       </span>{' '}

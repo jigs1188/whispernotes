@@ -158,7 +158,11 @@ export default function App() {
   const [syncPrefs, setSyncPrefs] = useState(() => loadSyncPrefs());
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [session, setSession] = useState(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light');
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (!saved || saved === 'dusk') return 'twilight';
+    return saved;
+  });
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
 
   useEffect(() => {

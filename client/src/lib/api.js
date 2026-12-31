@@ -30,15 +30,11 @@ export function resolveServerBase(customUrl) {
       candidate = '';
     }
   }
-  const cleaned = candidate || BAKED_SERVER_URL;
-  if (cleaned) return cleaned;
-  if (typeof window !== 'undefined' && window.location) {
-    if (isCapacitorNative()) {
-      return '';
-    }
+  if (candidate) return candidate;
+  if (typeof window !== 'undefined' && window.location && !isCapacitorNative()) {
     return window.location.origin;
   }
-  return '';
+  return BAKED_SERVER_URL || '';
 }
 
 async function requestJson(baseUrl, endpoint, options = {}) {

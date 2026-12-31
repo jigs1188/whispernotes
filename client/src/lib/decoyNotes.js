@@ -4,24 +4,31 @@ const PREFS_STORAGE_KEY = 'wn_notebook_prefs_v1';
 const DEFAULT_NOTES = [
   {
     id: 'note-weekly-groceries',
-    title: 'Weekend grocery & market list',
-    body: `Fresh produce\n- Baby spinach & cherry tomatoes\n- Lemons, avocados, cilantro\n- Sourdough loaf from bakery\n\nPantry\n- Olive oil, sea salt, oat milk\n- Whole bean coffee (medium roast)`,
+    title: 'Grocery List',
+    body: `- [ ] Milk\n- [ ] Fruits (Banana, Apple)\n- [ ] Paneer\n- [ ] Oats\n- [ ] Dry Fruits\n- [x] Coffee`,
     pinned: true,
-    updatedAt: Date.now() - 1000 * 60 * 55,
+    updatedAt: Date.now() - 1000 * 60 * 35,
+  },
+  {
+    id: 'note-work-tasks',
+    title: 'Work Tasks',
+    body: `- [ ] Finish sprint API docs\n- [ ] Review PR feedback before 4 PM\n- [x] Backup local project files`,
+    pinned: false,
+    updatedAt: Date.now() - 1000 * 60 * 95,
   },
   {
     id: 'note-reading-queue',
-    title: 'Reading & weekend film notes',
-    body: `Books to pick up:\n1. The Design of Everyday Things\n2. Four Thousand Weeks — Oliver Burkeman\n\nArticles:\n- Minimalist workspace lighting setup\n- Weekend train timetable to coast`,
+    title: 'Books to Read',
+    body: `1. The Design of Everyday Things\n2. Four Thousand Weeks — Oliver Burkeman\n3. Atomic Habits`,
     pinned: false,
-    updatedAt: Date.now() - 1000 * 60 * 60 * 5,
+    updatedAt: Date.now() - 1000 * 60 * 60 * 24,
   },
   {
-    id: 'note-project-reminders',
-    title: 'Sprint tasks & errands',
-    body: `- Renew library card before Friday\n- Drop dry cleaning after 5:30 PM\n- Clean up desk cables and backup photos\n- Call dentist to confirm next Tuesday slot`,
+    id: 'note-gym-diet',
+    title: 'Gym & Diet',
+    body: `Morning: Oats + black coffee\nWorkout: Push day (45 min)\nEvening: High-protein meal + 3L water`,
     pinned: false,
-    updatedAt: Date.now() - 1000 * 60 * 60 * 26,
+    updatedAt: Date.now() - 1000 * 60 * 60 * 48,
   },
 ];
 
@@ -48,7 +55,7 @@ export function saveDecoyNotes(notes) {
 }
 
 /**
- * Neutral non-sensitive pairing config (never stores passphrase, keys, or messages).
+ * Neutral non-sensitive pairing config (never stores passkeys or messages).
  */
 export function loadSyncPrefs() {
   try {

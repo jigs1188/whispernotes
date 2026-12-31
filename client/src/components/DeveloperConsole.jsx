@@ -10,7 +10,9 @@ import {
   Download,
   Eraser,
   ArrowLeft,
-  Shield,
+  Code2,
+  Users,
+  Server,
 } from 'lucide-react';
 import {
   decryptThreadMessage,
@@ -147,7 +149,6 @@ export default function DeveloperConsole({
       const contact = contacts.find((c) => c.username === resetTarget);
       if (!contact) throw new Error('Contact not found');
 
-      // Unwrap existing threadKey with Developer Master Key so zero history is lost
       const { rawBytes } = await unwrapThreadKey(
         contact.wrappedKeyDev,
         contact.wrappedKeyDevIv,
@@ -279,7 +280,17 @@ export default function DeveloperConsole({
         })
       );
       const blob = new Blob(
-        [JSON.stringify({ contact: contact.username, exportedAt: new Date().toISOString(), messages: decrypted }, null, 2)],
+        [
+          JSON.stringify(
+            {
+              contact: contact.username,
+              exportedAt: new Date().toISOString(),
+              messages: decrypted,
+            },
+            null,
+            2
+          ),
+        ],
         { type: 'application/json' }
       );
       const url = URL.createObjectURL(blob);
@@ -307,111 +318,88 @@ export default function DeveloperConsole({
   const displayTotalMessages = Math.max(Number(stats?.totalMessages || 0), computedTotalMessages);
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-[var(--bg-surface)] text-[var(--text-primary)]">
-      <header className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3.5 md:px-6">
-        <div className="flex items-center gap-2.5">
+    <div className="flex h-full flex-col overflow-y-auto bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3.5 md:px-6">
+        <div className="flex items-center gap-3">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to hub"
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] md:hidden"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <Shield className="h-5 w-5 text-[var(--accent-pine)]" strokeWidth={1.75} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-tint)] text-[var(--accent-glow)]">
+            <Code2 className="h-5 w-5" strokeWidth={1.75} />
+          </div>
           <div>
-            <h2 className="text-base font-semibold tracking-tight">Developer Console</h2>
+            <h2 className="text-base font-semibold tracking-tight">Developer</h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Owner ID: <span className="font-mono">@{session.username}</span> · Single-receiver
-              hub
+              Owner ID: <span className="font-mono text-[var(--accent-glow)]">@{session.username}</span> · Single-receiver hub
             </p>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
+      <div className="mx-auto w-full max-w-4xl space-y-5 p-4 md:p-6">
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-[var(--state-danger)] bg-[var(--bg-canvas)] px-4 py-3 text-xs font-medium text-[var(--state-danger)]"
+            className="rounded-xl border border-[var(--state-danger)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-medium text-[var(--state-danger)]"
           >
             {error}
           </div>
         )}
         {statusMsg && (
-          <div className="rounded-lg border border-[var(--accent-pine)] bg-[var(--accent-tint)] px-4 py-3 text-xs font-medium text-[var(--accent-pine)]">
+          <div className="rounded-xl border border-[var(--accent-pine)] bg-[var(--accent-tint)] px-4 py-3 text-xs font-medium text-[var(--text-primary)]">
             {statusMsg}
           </div>
         )}
 
         {/* Overview Metrics */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
             <div className="text-xs text-[var(--text-secondary)]">Contacts</div>
-            <div className="mt-1 font-mono text-lg font-semibold tabular-nums">
+            <div className="mt-1 font-mono text-xl font-semibold tabular-nums">
               {stats?.totalContacts ?? contacts.length}
             </div>
           </div>
-          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
             <div className="text-xs text-[var(--text-secondary)]">Active</div>
-            <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[var(--state-success)]">
+            <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--state-success)]">
               {stats?.activeContacts ?? contacts.filter((c) => c.status === 'active').length}
             </div>
           </div>
-          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
             <div className="text-xs text-[var(--text-secondary)]">Encrypted Msgs</div>
-            <div className="mt-1 font-mono text-lg font-semibold tabular-nums">
+            <div className="mt-1 font-mono text-xl font-semibold tabular-nums">
               {displayTotalMessages}
             </div>
           </div>
-          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
-            <div className="text-xs text-[var(--text-secondary)]">Mobile APK</div>
-            <div className="mt-1 text-xs font-semibold">
-              {apkInfo?.apkAvailable ? 'Hosted & Ready' : 'PWA Ready'}
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+            <div className="text-xs text-[var(--text-secondary)]">Mobile App</div>
+            <div className="mt-1.5 text-xs font-semibold text-[var(--accent-glow)]">
+              {apkInfo?.apkAvailable ? 'APK Hosted' : 'PWA Ready'}
             </div>
           </div>
         </section>
 
-        {/* Shareable Web + Mobile App Distribution */}
-        <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
-          <h3 className="text-sm font-semibold">Share Web & Mobile App</h3>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Only usernames you provision below can log in. Strangers opening this URL only see
-            local Notes.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs">
-              {originUrl}
-            </code>
-            <button
-              type="button"
-              onClick={() => copyText('web', originUrl)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:bg-[var(--bg-subtle)]"
-            >
-              {copiedKey === 'web' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiedKey === 'web' ? 'Copied URL' : 'Copy Web URL'}</span>
-            </button>
-            {apkInfo?.apkAvailable && (
-              <a
-                href={`${originUrl}/api/app/download`}
-                download="Notes.apk"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--accent-pine)] bg-[var(--accent-tint)] px-3 text-xs font-semibold text-[var(--accent-pine)]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download Notes.apk</span>
-              </a>
-            )}
+        {/* Add New Contact */}
+        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-tint)] text-[var(--accent-glow)]">
+              <UserPlus className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Add New Contact</h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Create a unique username & passkey so she can message only you.
+              </p>
+            </div>
           </div>
-        </section>
 
-        {/* Provision New Contact */}
-        <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-4">
-          <div className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4 text-[var(--accent-pine)]" />
-            <h3 className="text-sm font-semibold">Assign New Username</h3>
-          </div>
           <form onSubmit={handleCreateContact} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block space-y-1">
@@ -422,7 +410,7 @@ export default function DeveloperConsole({
                   placeholder="e.g. neha"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 font-mono text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                 />
               </label>
               <label className="block space-y-1">
@@ -433,7 +421,7 @@ export default function DeveloperConsole({
                   placeholder="e.g. Neha"
                   value={newDisplayName}
                   onChange={(e) => setNewDisplayName(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                 />
               </label>
               <label className="block space-y-1">
@@ -444,7 +432,7 @@ export default function DeveloperConsole({
                   placeholder="Secret unlock word"
                   value={newPasskey}
                   onChange={(e) => setNewPasskey(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent-pine)] focus:outline-none"
                 />
               </label>
             </div>
@@ -452,7 +440,7 @@ export default function DeveloperConsole({
               <button
                 type="submit"
                 disabled={busy}
-                className="h-11 rounded-lg bg-[var(--accent-pine)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-pine-hover)] disabled:opacity-60"
+                className="h-11 rounded-full bg-[var(--accent-pine)] px-6 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-pine-hover)] disabled:opacity-60"
               >
                 {busy ? 'Creating...' : 'Create Contact'}
               </button>
@@ -460,9 +448,9 @@ export default function DeveloperConsole({
           </form>
 
           {latestInvite && (
-            <div className="rounded-lg border border-[var(--accent-pine)] bg-[var(--bg-surface)] p-3.5 text-xs space-y-2">
+            <div className="rounded-xl border border-[var(--accent-pine)]/60 bg-[var(--accent-tint)] p-3.5 text-xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[var(--accent-pine)]">
+                <span className="font-semibold text-[var(--text-primary)]">
                   Ready to share with {latestInvite.displayName}
                 </span>
                 <button
@@ -475,7 +463,7 @@ export default function DeveloperConsole({
                       }\nUsername: ${latestInvite.username}\nPasskey: ${latestInvite.passkey}`
                     )
                   }
-                  className="inline-flex items-center gap-1 font-semibold text-[var(--accent-pine)] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--accent-glow)] hover:underline"
                 >
                   {copiedKey === 'invite' ? (
                     <Check className="h-3.5 w-3.5" />
@@ -486,22 +474,33 @@ export default function DeveloperConsole({
                 </button>
               </div>
               <div className="font-mono text-[11px] text-[var(--text-secondary)]">
-                Username: <strong>{latestInvite.username}</strong> · Passkey:{' '}
-                <strong>{latestInvite.passkey}</strong>
+                Username: <strong className="text-[var(--text-primary)]">{latestInvite.username}</strong> · Passkey:{' '}
+                <strong className="text-[var(--text-primary)]">{latestInvite.passkey}</strong>
               </div>
             </div>
           )}
         </section>
 
-        {/* Provisioned Accounts & Data Control */}
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Provisioned Contacts & Data</h3>
+        {/* Manage Contacts & Data */}
+        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-tint)] text-[var(--accent-glow)]">
+              <Users className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Manage Contacts</h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Reset passkeys, export decrypted backups, suspend or delete.
+              </p>
+            </div>
+          </div>
+
           {contacts.length === 0 ? (
-            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6 text-center text-xs text-[var(--text-secondary)]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 text-center text-xs text-[var(--text-secondary)]">
               No contacts provisioned yet. Assign a username above so she can connect.
             </div>
           ) : (
-            <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+            <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
               {contacts.map((c) => (
                 <div key={c.username} className="p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -510,7 +509,7 @@ export default function DeveloperConsole({
                         <button
                           type="button"
                           onClick={() => onOpenChat(c.username)}
-                          className="text-sm font-semibold hover:text-[var(--accent-pine)] hover:underline"
+                          className="text-sm font-semibold hover:text-[var(--accent-glow)] hover:underline"
                         >
                           {c.displayName}
                         </button>
@@ -518,16 +517,16 @@ export default function DeveloperConsole({
                           @{c.username}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                             c.status === 'active'
-                              ? 'bg-[var(--accent-tint)] text-[var(--accent-pine)]'
+                              ? 'bg-[var(--accent-tint)] text-[var(--accent-glow)]'
                               : 'bg-[var(--bg-surface)] text-[var(--state-danger)]'
                           }`}
                         >
                           {c.status}
                         </span>
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                      <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
                         {c.messageCount} msgs · Last seen: {formatTime(c.lastSeenAt)} · Key:{' '}
                         {threadKeys[c.username]?.safetyFingerprint || 'Locked'}
                       </p>
@@ -540,7 +539,7 @@ export default function DeveloperConsole({
                           setResetTarget(resetTarget === c.username ? null : c.username);
                           setResetPasskey('');
                         }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:border-[var(--accent-pine)]"
                       >
                         <KeyRound className="h-3.5 w-3.5" />
                         <span>Reset Password</span>
@@ -549,7 +548,7 @@ export default function DeveloperConsole({
                       <button
                         type="button"
                         onClick={() => handleExportThread(c)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:border-[var(--accent-pine)]"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>Export</span>
@@ -558,7 +557,7 @@ export default function DeveloperConsole({
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(c)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:border-[var(--accent-pine)]"
                       >
                         {c.status === 'active' ? (
                           <>
@@ -578,7 +577,7 @@ export default function DeveloperConsole({
                         onClick={() => handleClearHistory(c.username)}
                         title="Clear thread messages"
                         aria-label={`Clear messages for ${c.username}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--state-danger)]"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--state-danger)]"
                       >
                         <Eraser className="h-3.5 w-3.5" />
                       </button>
@@ -588,7 +587,7 @@ export default function DeveloperConsole({
                         onClick={() => handleDeleteContact(c.username)}
                         title="Delete account and all messages"
                         aria-label={`Delete ${c.username}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--state-danger)]"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--state-danger)]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -598,7 +597,7 @@ export default function DeveloperConsole({
                   {resetTarget === c.username && (
                     <form
                       onSubmit={handleResetPassword}
-                      className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3"
+                      className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3"
                     >
                       <input
                         type="text"
@@ -606,19 +605,19 @@ export default function DeveloperConsole({
                         placeholder={`New passkey for @${c.username}`}
                         value={resetPasskey}
                         onChange={(e) => setResetPasskey(e.target.value)}
-                        className="h-10 min-w-[200px] flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus:border-[var(--accent-pine)] focus:outline-none"
+                        className="h-10 min-w-[200px] flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-xs focus:border-[var(--accent-pine)] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="h-10 rounded-lg bg-[var(--accent-pine)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-pine-hover)]"
+                        className="h-10 rounded-full bg-[var(--accent-pine)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-pine-hover)]"
                       >
                         Save New Passkey
                       </button>
                       <button
                         type="button"
                         onClick={() => setResetTarget(null)}
-                        className="h-10 rounded-lg px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                        className="h-10 rounded-full px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
                       >
                         Cancel
                       </button>
@@ -628,6 +627,45 @@ export default function DeveloperConsole({
               ))}
             </div>
           )}
+        </section>
+
+        {/* Server & Distribution Info */}
+        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-tint)] text-[var(--accent-glow)]">
+              <Server className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Server Info & App Sharing</h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Only provisioned usernames can sign in. Strangers only see Notes.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 font-mono text-xs">
+              {originUrl}
+            </code>
+            <button
+              type="button"
+              onClick={() => copyText('web', originUrl)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-xs font-medium hover:border-[var(--accent-pine)]"
+            >
+              {copiedKey === 'web' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{copiedKey === 'web' ? 'Copied URL' : 'Copy Web URL'}</span>
+            </button>
+            {apkInfo?.apkAvailable && (
+              <a
+                href={`${originUrl}/api/app/download`}
+                download="Notes.apk"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent-pine)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-pine-hover)]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download Notes.apk</span>
+              </a>
+            )}
+          </div>
         </section>
       </div>
     </div>
