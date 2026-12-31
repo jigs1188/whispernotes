@@ -7,7 +7,7 @@
   },
   "description": "Stealth decoy notebook with E2EE 2-person chat and WebRTC voice/video calls synced across Web, PWA, and Android.",
   "scripts": {
-    "install:all": "npm --prefix server install && npm --prefix client install",
+    "install:all": "npm --prefix server install --omit=dev && npm --prefix client install --include=dev",
     "dev:server": "node --watch server/index.js",
     "dev:client": "npm --prefix client run dev",
     "dev": "node scripts/dev.mjs",
