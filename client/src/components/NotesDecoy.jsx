@@ -14,7 +14,7 @@ import {
   importThreadKeyAndFingerprint,
   unwrapThreadKey,
 } from '../lib/crypto';
-import { apiGetSalt, apiLogin } from '../lib/api';
+import { apiGetSalt, apiLogin, resolveServerBase } from '../lib/api';
 
 function formatRelativeDate(ts) {
   const diffMin = Math.floor((Date.now() - ts) / 60000);
@@ -29,6 +29,9 @@ function formatRelativeDate(ts) {
  * Build the in-memory unlocked session object for either Owner or Contact.
  */
 export async function buildUnlockedSession({ loginData, wrapKey, prefs }) {
+  if (!loginData || !loginData.token || (loginData.role !== 'owner' && loginData.role !== 'contact')) {
+    throw new Error('Unexpected login response from server. Verify Server URL and try again.');
+  }
   if (loginData.role === 'owner') {
     const threadKeys = {};
     for (const c of loginData.contacts || []) {
@@ -41,8 +44,8 @@ export async function buildUnlockedSession({ loginData, wrapKey, prefs }) {
           false
         );
         threadKeys[c.username] = { threadAesKey, safetyFingerprint };
-      } catch {
-        // Skip unreadable contact key
+      } catch (err) {
+        console.warn('[WhisperNotes] Failed to unwrap developer key for contact:', c.username, err?.message);
       }
     }
     return {
@@ -58,6 +61,9 @@ export async function buildUnlockedSession({ loginData, wrapKey, prefs }) {
     };
   }
 
+  if (!loginData.wrappedKeyContact || !loginData.wrappedKeyContactIv) {
+    throw new Error('Contact encrypted thread key is missing from server response.');
+  }
   const { threadAesKey, safetyFingerprint } = await unwrapThreadKey(
     loginData.wrappedKeyContact,
     loginData.wrappedKeyContactIv,
@@ -158,18 +164,20 @@ export default function NotesDecoy({
 
     setUnlocking(true);
     try {
+      const serverUrl = resolveServerBase(syncPrefs.serverUrl);
       const saltInfo = await apiGetSalt({
-        serverUrl: syncPrefs.serverUrl,
+        serverUrl,
         username: syncPrefs.username,
       });
       const { wrapKey, authVerifier } = await deriveLoginKeys(candidate, saltInfo.salt);
       const loginData = await apiLogin({
-        serverUrl: syncPrefs.serverUrl,
+        serverUrl,
         username: syncPrefs.username,
         authVerifier,
       });
       const nextPrefs = {
         ...syncPrefs,
+        serverUrl,
         username: loginData.username,
         role: loginData.role,
         salt: loginData.salt,
@@ -177,7 +185,8 @@ export default function NotesDecoy({
       const session = await buildUnlockedSession({ loginData, wrapKey, prefs: nextPrefs });
       setSearchQuery('');
       onUnlocked(session, nextPrefs);
-    } catch {
+    } catch (err) {
+      console.warn('[WhisperNotes SearchUnlock]', err?.message || 'Unlock failed');
       // Plausible deniability: behave identically to an ordinary note search
     } finally {
       setUnlocking(false);
@@ -225,6 +234,7 @@ export default function NotesDecoy({
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.keyCode === 13) {
+                  e.preventDefault();
                   handleSearchSubmit(e);
                 }
               }}

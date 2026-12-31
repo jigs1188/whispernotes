@@ -13,11 +13,15 @@ export function toBase64(bytes) {
 }
 
 export function fromBase64(str) {
-  const normalized = String(str || '')
+  if (!str || typeof str !== 'string') {
+    return new Uint8Array(0);
+  }
+  const normalized = str
     .trim()
     .replace(/-/g, '+')
     .replace(/_/g, '/')
     .replace(/\s+/g, '');
+  if (!normalized) return new Uint8Array(0);
   const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
@@ -62,11 +66,17 @@ export function generateId() {
  * from a user's unlock phrase + account salt.
  */
 export async function deriveLoginKeys(passphrase, saltBase64) {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('Secure WebCrypto context is unavailable on this device.');
+  }
   const cleanPass = String(passphrase || '').trim();
   if (!cleanPass) {
     throw new Error('Passkey cannot be empty');
   }
   const saltBytes = fromBase64(saltBase64);
+  if (saltBytes.byteLength < 8) {
+    throw new Error('Account cryptographic salt is missing or invalid.');
+  }
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
     encoder.encode(cleanPass),
@@ -127,10 +137,15 @@ export async function wrapThreadKey(rawThreadKeyBytes, wrapKey) {
  * Note: Returns rawBytes only when keepRaw=true (used solely during owner password reset).
  */
 export async function unwrapThreadKey(wrappedB64, ivB64, wrapKey, contactUsername, keepRaw = false) {
+  const cipherBytes = fromBase64(wrappedB64);
+  const ivBytes = fromBase64(ivB64);
+  if (cipherBytes.byteLength < 16 || ivBytes.byteLength < 12) {
+    throw new Error('Encrypted thread key is missing or invalid.');
+  }
   const plainBuf = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: fromBase64(ivB64) },
+    { name: 'AES-GCM', iv: ivBytes },
     wrapKey,
-    fromBase64(wrappedB64)
+    cipherBytes
   );
   const rawBytes = new Uint8Array(plainBuf);
 

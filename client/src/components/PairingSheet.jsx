@@ -6,6 +6,8 @@ import {
   apiGetSystemStatus,
   apiLogin,
   apiOwnerSetup,
+  getBakedServerUrl,
+  isCapacitorNative,
   resolveServerBase,
 } from '../lib/api';
 import { buildFreshOwnerSession, buildUnlockedSession } from './NotesDecoy';
@@ -27,7 +29,9 @@ export default function PairingSheet({
   const [showPasskey, setShowPasskey] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [setupKey, setSetupKey] = useState('');
-  const [serverUrl, setServerUrl] = useState(syncPrefs?.serverUrl || '');
+  const [serverUrl, setServerUrl] = useState(
+    () => syncPrefs?.serverUrl || getBakedServerUrl()
+  );
   const [autoLockMinutes, setAutoLockMinutes] = useState(syncPrefs?.autoLockMinutes ?? 5);
   const [systemStatus, setSystemStatus] = useState({
     ownerConfigured: true,
@@ -40,6 +44,15 @@ export default function PairingSheet({
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setUsername(syncPrefs?.username || '');
+    const initialServer = syncPrefs?.serverUrl || getBakedServerUrl();
+    setServerUrl(initialServer);
+    setAutoLockMinutes(syncPrefs?.autoLockMinutes ?? 5);
+  }, [isOpen, syncPrefs]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (isCapacitorNative() && !resolveServerBase(serverUrl)) return;
     apiGetSystemStatus(serverUrl)
       .then((status) => {
         setSystemStatus(status);
@@ -49,9 +62,7 @@ export default function PairingSheet({
 
   if (!isOpen) return null;
 
-  const isNativeShell =
-    typeof window !== 'undefined' &&
-    (window.location.protocol === 'capacitor:' || window.location.protocol === 'file:');
+  const isNativeShell = isCapacitorNative();
 
   const effectiveServer = resolveServerBase(serverUrl);
   const apkDownloadHref = `${effectiveServer}/api/app/download`;
@@ -80,7 +91,7 @@ export default function PairingSheet({
         username: loginData.username,
         role: loginData.role,
         salt: loginData.salt,
-        serverUrl: serverUrl.trim(),
+        serverUrl: effectiveServer,
         autoLockMinutes,
       };
       onSavePrefs(prefs);
@@ -89,6 +100,7 @@ export default function PairingSheet({
       onUnlocked(session);
       onClose();
     } catch (err) {
+      console.error('[WhisperNotes Connect] Failed:', err?.message || err);
       setError(err.message || 'Account unavailable or passkey incorrect.');
     } finally {
       setBusy(false);
@@ -123,7 +135,7 @@ export default function PairingSheet({
         username: setupData.username,
         role: 'owner',
         salt: setupData.salt,
-        serverUrl: serverUrl.trim(),
+        serverUrl: effectiveServer,
         autoLockMinutes,
       };
       onSavePrefs(prefs);
