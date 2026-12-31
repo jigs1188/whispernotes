@@ -220,14 +220,23 @@ export default function NotesDecoy({
             />
             <input
               type="search"
+              enterKeyHint="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                  handleSearchSubmit(e);
+                }
+              }}
               placeholder="Search notes..."
               aria-label="Search notes"
               autoComplete="off"
               spellCheck={false}
               className="h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-pine)] focus:outline-none"
             />
+            <button type="submit" aria-hidden="true" tabIndex={-1} className="sr-only">
+              Search
+            </button>
           </div>
         </form>
 

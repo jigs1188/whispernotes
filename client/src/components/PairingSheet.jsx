@@ -216,14 +216,15 @@ export default function PairingSheet({
 
           <hr className="border-[var(--border-hairline)]" />
 
-          {/* Account Sync */}
+          {/* Cloud Backup & Sync */}
           <section className="space-y-4">
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold">Account Sync</h3>
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                Private invite-only sync. Enter the username and passkey assigned to you once, then
-                type your passkey in Search notes anytime to unlock.
-              </p>
+              <h3 className="text-sm font-semibold">Cloud Backup & Sync</h3>
+              {!syncPrefs?.username && (
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Connect your notebook account to sync notes across devices.
+                </p>
+              )}
             </div>
 
             {error && (
@@ -238,11 +239,8 @@ export default function PairingSheet({
             {syncPrefs?.username ? (
               <form onSubmit={handleSaveLinkedPrefs} className="space-y-4">
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                  <div className="text-xs text-[var(--text-secondary)]">Connected Username</div>
-                  <div className="font-mono text-sm font-semibold">@{syncPrefs.username}</div>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Passkey is never saved on this device. Type it in Search notes to unlock.
-                  </p>
+                  <div className="text-xs text-[var(--text-secondary)]">Sync Status</div>
+                  <div className="font-mono text-sm font-semibold">Active · @{syncPrefs.username}</div>
                 </div>
 
                 <label className="block space-y-1.5">
