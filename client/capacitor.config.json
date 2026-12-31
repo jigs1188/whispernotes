@@ -1,0 +1,11 @@
+{
+  "appId": "app.whispernote.notes",
+  "appName": "Notes",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

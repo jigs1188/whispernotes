@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T06:47:00Z",
+  "title": "Design System: WhisperNote",
+  "extensions": {
+    "colorMeta": {
+      "accent-pine": {
+        "role": "primary",
+        "displayName": "Deep Pine",
+        "canonical": "oklch(0.485 0.085 180)",
+        "tonalRamp": ["#E1F0EE", "#1D6A64", "#15544F"]
+      },
+      "bg-canvas": {
+        "role": "neutral",
+        "displayName": "Misty Stone",
+        "canonical": "oklch(0.966 0.004 165)",
+        "tonalRamp": ["#FCFDFC", "#F3F5F4", "#E7ECEA"]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Pine Slate Ink",
+        "canonical": "oklch(0.235 0.015 180)",
+        "tonalRamp": ["#6E7F7C", "#4C5D5A", "#16201F"]
+      }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Note & Panel Title", "purpose": "Note headings and drawer titles." },
+      "body": { "displayName": "Reading & Chat Copy", "purpose": "Note body and encrypted messages." },
+      "mono": { "displayName": "Verification & Timers", "purpose": "Safety fingerprints, usernames, call timers." }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-operate",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Fast 150ms panel/button transitions respecting prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "44px touch-safe primary button for creating notes, unlocking, or sending.",
+      "html": "<button class=\"wn-btn-primary\">Create Contact</button>",
+      "css": ".wn-btn-primary { height: 44px; padding: 0 20px; border-radius: 8px; background: #1D6A64; color: #FCFDFC; font-weight: 600; font-size: 14px; border: none; transition: background-color 150ms cubic-bezier(0.2,0.8,0.2,1); } .wn-btn-primary:hover { background: #15544F; }"
+    },
+    {
+      "name": "Notebook Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "1px hairline bordered input used for search unlock, preferences, and composer.",
+      "html": "<input class=\"wn-input\" placeholder=\"Search notes...\" />",
+      "css": ".wn-input { height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #D7DFDC; background: #FCFDFC; color: #16201F; font-size: 14px; } .wn-input:focus { outline: none; border-color: #1D6A64; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Nordic Calm Notebook",
+    "overview": "Operate-mode workspace styled as an everyday Scandinavian notebook at rest that silently unlocks into an E2EE 2-person chat and WebRTC call space.",
+    "keyCharacteristics": [
+      "Zero padlock/vault indicators on the decoy screen",
+      "1px hairline borders instead of drop shadows",
+      "Isolated Lock and destructive actions"
+    ],
+    "rules": [
+      {
+        "name": "The Plausible Deniability Rule",
+        "body": "Resting screens never show chat/lock chrome; failed unlock attempts behave like zero-result note searches.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Keep all UI colors routed through CSS custom properties",
+      "Maintain 44px minimum touch targets on mobile"
+    ],
+    "donts": [
+      "Never use gradients, glassmorphism, or emoji icons"
+    ]
+  }
+}

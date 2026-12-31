@@ -1,0 +1,18 @@
+{
+  "name": "WhisperNote",
+  "short_name": "Notes",
+  "description": "Minimal personal notebook and scratchpad.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F3F5F4",
+  "theme_color": "#F3F5F4",
+  "icons": [
+    {
+      "src": "/icons/notebook.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
