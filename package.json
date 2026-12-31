@@ -2,6 +2,9 @@
   "name": "whispernote",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "description": "Stealth decoy notebook with E2EE 2-person chat and WebRTC voice/video calls synced across Web, PWA, and Android.",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
