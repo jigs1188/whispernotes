@@ -13,7 +13,13 @@ export function toBase64(bytes) {
 }
 
 export function fromBase64(str) {
-  const binary = atob(str);
+  const normalized = String(str || '')
+    .trim()
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/\s+/g, '');
+  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+  const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i);
